@@ -1,0 +1,249 @@
+openapi: 3.0.3
+info:
+  title: Сервіс скорочення посилань
+  version: 1.0.0
+  description: Створення коротких посилань, перехід за ними з підрахунком переходів.
+  license:
+    name: ISC
+    url: https://opensource.org/licenses/ISC
+servers:
+  - url: http://localhost:8080
+security: []
+
+paths:
+  /links:
+    get:
+      operationId: listLinks
+      summary: Отримати всі посилання
+      description: Повертає масив посилань від найновішого до найстарішого.
+      responses:
+        '200':
+          description: Перелік посилань (може бути порожнім)
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Link'
+        default:
+          $ref: '#/components/responses/UnexpectedError'
+    post:
+      operationId: createLink
+      summary: Створити коротке посилання
+      description: Якщо alias не передано, код генерує сервер (7 символів).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateLink'
+      responses:
+        '201':
+          description: Посилання створено
+          headers:
+            Location:
+              description: Адреса створеного ресурсу
+              schema:
+                type: string
+              example: /links/express-docs
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Link'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          description: Alias уже зайнятий або зарезервований
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        default:
+          $ref: '#/components/responses/UnexpectedError'
+
+  /links/{code}:
+    parameters:
+      - $ref: '#/components/parameters/Code'
+    get:
+      operationId: getLink
+      summary: Отримати одне посилання
+      responses:
+        '200':
+          description: Посилання
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Link'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        default:
+          $ref: '#/components/responses/UnexpectedError'
+    patch:
+      operationId: updateLink
+      summary: Змінити оригінальну адресу
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateLink'
+      responses:
+        '200':
+          description: Посилання оновлено
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Link'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        default:
+          $ref: '#/components/responses/UnexpectedError'
+    delete:
+      operationId: deleteLink
+      summary: Видалити посилання
+      responses:
+        '204':
+          description: Посилання видалено, тіла немає
+        '404':
+          $ref: '#/components/responses/NotFound'
+        default:
+          $ref: '#/components/responses/UnexpectedError'
+
+  /{code}:
+    parameters:
+      - $ref: '#/components/parameters/Code'
+    get:
+      operationId: followLink
+      summary: Перейти за коротким посиланням
+      description: Перенаправляє на оригінальну адресу і збільшує лічильник clicks на 1.
+      responses:
+        '302':
+          description: Перенаправлення на оригінальну адресу
+          headers:
+            Location:
+              description: Оригінальна адреса
+              schema:
+                type: string
+                format: uri
+              example: https://expressjs.com/en/5x/api.html
+        '404':
+          $ref: '#/components/responses/NotFound'
+        default:
+          $ref: '#/components/responses/UnexpectedError'
+
+  /health:
+    get:
+      operationId: getHealth
+      summary: Перевірити стан сервера і бази даних
+      responses:
+        '200':
+          description: Сервер і база працюють
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status]
+                properties:
+                  status:
+                    type: string
+                    enum: [ok]
+        '503':
+          description: База даних недоступна
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status]
+                properties:
+                  status:
+                    type: string
+                    enum: [unavailable]
+
+components:
+  parameters:
+    Code:
+      name: code
+      in: path
+      required: true
+      description: Короткий код посилання
+      schema:
+        type: string
+      example: aB3xK9p
+
+  schemas:
+    Link:
+      type: object
+      required: [code, url, shortUrl, clicks, createdAt]
+      properties:
+        code:
+          type: string
+          example: aB3xK9p
+        url:
+          type: string
+          format: uri
+          example: https://expressjs.com/en/5x/api.html
+        shortUrl:
+          type: string
+          format: uri
+          example: http://localhost:8080/aB3xK9p
+        clicks:
+          type: integer
+          example: 0
+        createdAt:
+          type: string
+          format: date-time
+          example: '2026-12-08T19:20:00.000Z'
+
+    CreateLink:
+      type: object
+      required: [url]
+      properties:
+        url:
+          type: string
+          format: uri
+          description: Адреса http або https
+          example: https://expressjs.com/en/5x/api.html
+        alias:
+          type: string
+          pattern: '^[A-Za-z0-9_-]{3,30}$'
+          description: Власний код; не можна docs, health, links
+          example: express-docs
+
+    UpdateLink:
+      type: object
+      required: [url]
+      properties:
+        url:
+          type: string
+          format: uri
+          example: https://nodejs.org/
+
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: string
+          example: Посилання не знайдено
+
+  responses:
+    BadRequest:
+      description: Невалідне тіло запиту, адреса або формат alias
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    NotFound:
+      description: Посилання з таким кодом не існує
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    UnexpectedError:
+      description: Непередбачена помилка сервера
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
