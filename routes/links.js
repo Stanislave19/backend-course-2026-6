@@ -1,0 +1,21 @@
+const express = require('express');
+const db = require('../db');
+
+const router = express.Router();
+
+function toLink(row, req) {
+  return {
+    code: row.code,
+    url: row.url,
+    shortUrl: `${req.protocol}://${req.get('host')}/${row.code}`,
+    clicks: row.clicks,
+    createdAt: row.created_at,
+  };
+}
+
+router.get('/', async (req, res) => {
+  const rows = await db.any('SELECT code, url, clicks, created_at FROM links ORDER BY id DESC');
+  res.json(rows.map((row) => toLink(row, req)));
+});
+
+module.exports = router;

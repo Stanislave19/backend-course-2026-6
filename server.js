@@ -5,6 +5,7 @@ const express = require('express');
 const swaggerUi = require('swagger-ui-express');
 const YAML = require('yaml');
 const db = require('./db');
+const linksRouter = require('./routes/links');
 
 const app = express();
 const port = process.env.PORT || 8080;
@@ -12,6 +13,7 @@ const port = process.env.PORT || 8080;
 const specText = fs.readFileSync(path.join(__dirname, 'openapi.yaml'), 'utf8');
 const spec = YAML.parse(specText);
 
+app.use(express.json());
 app.use('/docs', swaggerUi.serve, swaggerUi.setup(spec));
 
 app.get('/health', async (req, res) => {
@@ -21,6 +23,20 @@ app.get('/health', async (req, res) => {
   } catch {
     res.status(503).json({ status: 'unavailable' });
   }
+});
+
+app.use('/links', linksRouter);
+
+app.use((req, res) => {
+  res.status(404).json({ error: 'Сторінку не знайдено' });
+});
+
+app.use((err, req, res, next) => {
+  if (err.type === 'entity.parse.failed') {
+    return res.status(400).json({ error: 'Некоректний JSON у тілі запиту' });
+  }
+  console.error(err);
+  res.status(500).json({ error: 'Внутрішня помилка сервера' });
 });
 
 app.listen(port, () => {
