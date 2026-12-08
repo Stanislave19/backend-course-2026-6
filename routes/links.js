@@ -18,4 +18,15 @@ router.get('/', async (req, res) => {
   res.json(rows.map((row) => toLink(row, req)));
 });
 
+router.get('/:code', async (req, res) => {
+  const row = await db.oneOrNone(
+    'SELECT code, url, clicks, created_at FROM links WHERE code = $1',
+    [req.params.code],
+  );
+  if (!row) {
+    return res.status(404).json({ error: 'Посилання не знайдено' });
+  }
+  res.json(toLink(row, req));
+});
+
 module.exports = router;
