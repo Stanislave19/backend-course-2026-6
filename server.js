@@ -27,6 +27,17 @@ app.get('/health', async (req, res) => {
 
 app.use('/links', linksRouter);
 
+app.get('/:code', async (req, res) => {
+  const row = await db.oneOrNone(
+    'UPDATE links SET clicks = clicks + 1 WHERE code = $1 RETURNING url',
+    [req.params.code],
+  );
+  if (!row) {
+    return res.status(404).json({ error: 'Посилання не знайдено' });
+  }
+  res.redirect(302, row.url);
+});
+
 app.use((req, res) => {
   res.status(404).json({ error: 'Сторінку не знайдено' });
 });
