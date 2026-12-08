@@ -1,0 +1,130 @@
+# 1. GET /health — 200
+curl -X 'GET' \
+  'http://localhost:8080/health' \
+  -H 'accept: */*'
+
+# 2. GET /links — 200
+curl -X 'GET' \
+  'http://localhost:8080/links' \
+  -H 'accept: */*'
+
+# 3. POST /links — 201 (alias express-docs)
+curl -X 'POST' \
+  'http://localhost:8080/links' \
+  -H 'accept: */*' \
+  -H 'Content-Type: application/json' \
+  -d '{
+  "url": "https://expressjs.com/en/5x/api.html",
+  "alias": "express-docs"
+}'
+
+# 4. POST /links — 409 (alias уже зайнятий)
+curl -X 'POST' \
+  'http://localhost:8080/links' \
+  -H 'accept: */*' \
+  -H 'Content-Type: application/json' \
+  -d '{
+  "url": "https://expressjs.com/en/5x/api.html",
+  "alias": "express-docs"
+}'
+
+# 5. POST /links — 409 (alias зарезервований)
+curl -X 'POST' \
+  'http://localhost:8080/links' \
+  -H 'accept: */*' \
+  -H 'Content-Type: application/json' \
+  -d '{
+  "url": "https://expressjs.com/",
+  "alias": "docs"
+}'
+
+# 6. POST /links — 400 (url не є адресою)
+curl -X 'POST' \
+  'http://localhost:8080/links' \
+  -H 'accept: */*' \
+  -H 'Content-Type: application/json' \
+  -d '{
+  "url": "привіт"
+}'
+
+# 7. POST /links — 400 (неправильний формат alias)
+curl -X 'POST' \
+  'http://localhost:8080/links' \
+  -H 'accept: */*' \
+  -H 'Content-Type: application/json' \
+  -d '{
+  "url": "https://expressjs.com/",
+  "alias": "a b"
+}'
+
+# 8. POST /links — 201 (код згенеровано сервером: NybdQ5G)
+curl -X 'POST' \
+  'http://localhost:8080/links' \
+  -H 'accept: */*' \
+  -H 'Content-Type: application/json' \
+  -d '{
+  "url": "https://developer.mozilla.org/"
+}'
+
+# 9. GET /links/{code} — 200
+curl -X 'GET' \
+  'http://localhost:8080/links/express-docs' \
+  -H 'accept: */*'
+
+# 10. GET /links/{code} — 404
+curl -X 'GET' \
+  'http://localhost:8080/links/nope' \
+  -H 'accept: */*'
+
+# 11. PATCH /links/{code} — 200
+curl -X 'PATCH' \
+  'http://localhost:8080/links/express-docs' \
+  -H 'accept: */*' \
+  -H 'Content-Type: application/json' \
+  -d '{
+  "url": "https://expressjs.com/"
+}'
+
+# 12. PATCH /links/{code} — 400
+curl -X 'PATCH' \
+  'http://localhost:8080/links/express-docs' \
+  -H 'accept: */*' \
+  -H 'Content-Type: application/json' \
+  -d '{
+  "url": "bad"
+}'
+
+# 13. PATCH /links/{code} — 404
+curl -X 'PATCH' \
+  'http://localhost:8080/links/nope' \
+  -H 'accept: */*' \
+  -H 'Content-Type: application/json' \
+  -d '{
+  "url": "https://expressjs.com/"
+}'
+
+# 14. GET /{code} — 302 (Swagger UI сам іде за перенаправленням і показує 200 від expressjs.com;
+#     справжній 302 видно, якщо виконати цю команду з прапорцем -i)
+curl -X 'GET' \
+  'http://localhost:8080/express-docs' \
+  -H 'accept: */*'
+
+# 15. GET /{code} — 404
+curl -X 'GET' \
+  'http://localhost:8080/nope' \
+  -H 'accept: */*'
+
+# 16. DELETE /links/{code} — 204
+curl -X 'DELETE' \
+  'http://localhost:8080/links/NybdQ5G' \
+  -H 'accept: */*'
+
+# 17. DELETE /links/{code} — 404 (повторне видалення)
+curl -X 'DELETE' \
+  'http://localhost:8080/links/NybdQ5G' \
+  -H 'accept: */*'
+
+# 18. GET /health — 503 (перед запитом базу зупинено: docker compose stop db)
+curl -X 'GET' \
+  'http://localhost:8080/health' \
+  -H 'accept: */*'
