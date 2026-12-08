@@ -103,4 +103,27 @@ router.get('/:code', async (req, res) => {
   res.json(toLink(row, req));
 });
 
+router.patch('/:code', async (req, res) => {
+  const { url } = req.body ?? {};
+  if (!isValidUrl(url)) {
+    return res.status(400).json({ error: 'Поле url має бути адресою http або https' });
+  }
+  const row = await db.oneOrNone(
+    'UPDATE links SET url = $1 WHERE code = $2 RETURNING code, url, clicks, created_at',
+    [url, req.params.code],
+  );
+  if (!row) {
+    return res.status(404).json({ error: 'Посилання не знайдено' });
+  }
+  res.json(toLink(row, req));
+});
+
+router.delete('/:code', async (req, res) => {
+  const result = await db.result('DELETE FROM links WHERE code = $1', [req.params.code]);
+  if (result.rowCount === 0) {
+    return res.status(404).json({ error: 'Посилання не знайдено' });
+  }
+  res.status(204).end();
+});
+
 module.exports = router;
